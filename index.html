@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Thiệp Tốt Nghiệp</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(180deg, #020824, #020824 60%, #041d4a 100%);
+      overflow: hidden;
+      color: #fff;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ===== PHONG THƯ ===== */
+    .envelope {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 340px;
+      height: 220px;
+      background: linear-gradient(135deg, #1a2d5f, #0c1b3a);
+      border-radius: 18px;
+      box-shadow: 0 0 40px rgba(0,150,255,0.4);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%,100% { transform: translate(-50%, -50%) translateY(0); }
+      50% { transform: translate(-50%, -50%) translateY(-12px); }
+    }
+
+    .envelope::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      background: radial-gradient(circle at top right, rgba(255,255,255,0.25), transparent 60%);
+      pointer-events: none;
+    }
+
+    .open-btn {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: radial-gradient(circle at top left, #00c6ff, #0061ff);
+      border: none;
+      color: white;
+      font-size: 28px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0,150,255,0.8);
+      animation: pulse 1.8s infinite;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 20px rgba(0,150,255,0.8); }
+      50% { transform: scale(1.1); box-shadow: 0 0 35px rgba(0,200,255,1); }
+      100% { transform: scale(1); box-shadow: 0 0 20px rgba(0,150,255,0.8); }
+    }
+
+    /* ===== THIỆP ===== */
+    .card {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      width: 380px;
+      padding: 28px;
+      border-radius: 22px;
+      background: rgba(15, 40, 90, 0.45);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 60px rgba(0,150,255,0.35);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+      transition: all 0.8s ease;
+    }
+
+    .card.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      background: radial-gradient(circle at top right, rgba(255,255,255,0.25), transparent 60%);
+      pointer-events: none;
+    }
+
+    .school {
+      font-size: 14px;
+      letter-spacing: 1px;
+      opacity: 0.9;
+    }
+
+    .title {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 10px 0;
+      text-shadow: 0 0 12px rgba(0,200,255,0.8);
+    }
+
+    .name {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 6px 0;
+      color: #baf2ff;
+      text-shadow: 0 0 10px rgba(0,200,255,0.7);
+    }
+
+    .info {
+      margin: 10px 0;
+      font-size: 14px;
+      opacity: 0.95;
+    }
+
+    .cap-icon {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 28px;
+      filter: drop-shadow(0 0 6px rgba(0,200,255,0.8));
+    }
+
+    .confirm-btn {
+      margin-top: 16px;
+      padding: 12px 26px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #00c6ff, #0061ff);
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0,150,255,0.7);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .confirm-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 35px rgba(0,200,255,1);
+    }
+
+    /* ===== POPUP NHẬP TÊN ===== */
+    .popup {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .popup.show {
+      display: flex;
+    }
+
+    .popup-box {
+      background: rgba(15,30,70,0.85);
+      padding: 24px;
+      border-radius: 18px;
+      width: 300px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(0,150,255,0.6);
+    }
+
+    .popup-box h3 {
+      margin-top: 0;
+      margin-bottom: 14px;
+      text-shadow: 0 0 10px rgba(0,200,255,0.7);
+    }
+
+    .popup-box input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    .popup-box button {
+      padding: 10px 24px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #00c6ff, #0061ff);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0,150,255,0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hiệu ứng nền -->
+  <canvas id="stars"></canvas>
+  <canvas id="meteors"></canvas>
+  <canvas id="snow"></canvas>
+  <canvas id="waves"></canvas>
+  <canvas id="fireworks"></canvas>
+
+  <!-- Phong thư -->
+  <div class="envelope" id="envelope">
+    <button class="open-btn" id="openBtn">✉</button>
+  </div>
+
+  <!-- Thiệp -->
+  <div class="card" id="card">
+    <div class="cap-icon">🎓</div>
+    <div class="school">TRƯỜNG THCS XUÂN HÒA</div>
+    <div class="title">LỄ TỐT NGHIỆP</div>
+    <div class="name">Dương Minh Hiếu</div>
+    <div class="info">⏰ 10:00 — 📅 08/02/2026</div>
+    <div class="info">📍 Hội trường Trường</div>
+    <button class="confirm-btn" id="confirmBtn">Xác nhận tham dự</button>
+  </div>
+
+  <!-- Popup nhập tên -->
+  <div class="popup" id="popup">
+    <div class="popup-box">
+      <h3>Nhập tên người tham dự</h3>
+      <input type="text" id="guestName" placeholder="Nhập tên của bạn..." />
+      <button id="submitName">Xác nhận</button>
+    </div>
+  </div>
+
+  <script>
+    const envelope = document.getElementById('envelope');
+    const openBtn = document.getElementById('openBtn');
+    const card = document.getElementById('card');
+    const confirmBtn = document.getElementById('confirmBtn');
+    const popup = document.getElementById('popup');
+    const submitName = document.getElementById('submitName');
+    const guestNameInput = document.getElementById('guestName');
+
+    openBtn.addEventListener('click', () => {
+      envelope.style.opacity = '0';
+      envelope.style.pointerEvents = 'none';
+      setTimeout(() => {
+        card.classList.add('show');
+      }, 600);
+    });
+
+    confirmBtn.addEventListener('click', () => {
+      popup.classList.add('show');
+      guestNameInput.focus();
+    });
+
+    submitName.addEventListener('click', () => {
+      popup.classList.remove('show');
+      launchFireworksStrong();
+    });
+
+    /* ===== SAO NỀN LẤP LÁNH ===== */
+    const starCanvas = document.getElementById('stars');
+    const starCtx = starCanvas.getContext('2d');
+    let stars = [];
+
+    function resizeStarCanvas() {
+      starCanvas.width = window.innerWidth;
+      starCanvas.height = window.innerHeight;
+      stars = Array.from({ length: 200 }, () => ({
+        x: Math.random() * starCanvas.width,
+        y: Math.random() * starCanvas.height,
+        r: Math.random() * 1.5 + 0.5,
+        alpha: Math.random(),
+        dAlpha: Math.random() * 0.02 + 0.005
+      }));
+    }
+    resizeStarCanvas();
+    window.addEventListener('resize', resizeStarCanvas);
+
+    function drawStars() {
+      starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+      for (const s of stars) {
+        s.alpha += s.dAlpha;
+        if (s.alpha <= 0 || s.alpha >= 1) s.dAlpha *= -1;
+        starCtx.beginPath();
+        starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        starCtx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+        starCtx.fill();
+      }
+      requestAnimationFrame(drawStars);
+    }
+    drawStars();
+
+    /* ===== MƯA SAO BĂNG ===== */
+    const meteorCanvas = document.getElementById('meteors');
+    const meteorCtx = meteorCanvas.getContext('2d');
+    let meteors = [];
+
+    function resizeMeteorCanvas() {
+      meteorCanvas.width = window.innerWidth;
+      meteorCanvas.height = window.innerHeight;
+    }
+    resizeMeteorCanvas();
+    window.addEventListener('resize', resizeMeteorCanvas);
+
+    function spawnMeteor() {
+      meteors.push({
+        x: Math.random() * meteorCanvas.width,
+        y: Math.random() * meteorCanvas.height * 0.4,
+        len: Math.random() * 120 + 80,
+        speed: Math.random() * 14 + 10,
+        alpha: 1
+      });
+    }
+
+    function drawMeteors() {
+      meteorCtx.clearRect(0, 0, meteorCanvas.width, meteorCanvas.height);
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        meteorCtx.beginPath();
+        meteorCtx.moveTo(m.x, m.y);
+        meteorCtx.lineTo(m.x - m.len, m.y + m.len);
+        meteorCtx.strokeStyle = `rgba(255,255,255,${m.alpha})`;
+        meteorCtx.lineWidth = 2;
+        meteorCtx.stroke();
+
+        m.x += m.speed;
+        m.y += m.speed;
+        m.alpha -= 0.015;
+
+        if (m.alpha <= 0) meteors.splice(i, 1);
+      }
+      requestAnimationFrame(drawMeteors);
+    }
+
+    setInterval(spawnMeteor, 280);
+    drawMeteors();
+
+    /* ===== TUYẾT RƠI ===== */
+    const snowCanvas = document.getElementById('snow');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function resizeSnowCanvas() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      snowflakes = Array.from({ length: 140 }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2 + 1,
+        speed: Math.random() * 1.8 + 0.6,
+        drift: Math.random() * 1 - 0.5
+      }));
+    }
+    resizeSnowCanvas();
+    window.addEventListener('resize', resizeSnowCanvas);
+
+    function drawSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      for (const f of snowflakes) {
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = 'rgba(255,255,255,0.85)';
+        snowCtx.fill();
+
+        f.y += f.speed;
+        f.x += f.drift;
+
+        if (f.y > snowCanvas.height) {
+          f.y = -10;
+          f.x = Math.random() * snowCanvas.width;
+        }
+      }
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+
+    /* ===== SÓNG BIỂN 3 TẦNG + KHÔNG CHE CARD ===== */
+    const waveCanvas = document.getElementById('waves');
+    const waveCtx = waveCanvas.getContext('2d');
+
+    function resizeWaveCanvas() {
+      waveCanvas.width = window.innerWidth;
+      waveCanvas.height = window.innerHeight;
+    }
+    resizeWaveCanvas();
+    window.addEventListener('resize', resizeWaveCanvas);
+
+    let waveOffset1 = 0, waveOffset2 = 0, waveOffset3 = 0;
+
+    function drawWaveLayer(offset, amplitude, speed, color, baseY) {
+      waveCtx.beginPath();
+      waveCtx.moveTo(0, waveCanvas.height);
+      for (let x = 0; x <= waveCanvas.width; x++) {
+        const y = Math.sin((x + offset) * 0.02) * amplitude + baseY;
+        waveCtx.lineTo(x, y);
+      }
+      waveCtx.lineTo(waveCanvas.width, waveCanvas.height);
+      waveCtx.closePath();
+      waveCtx.fillStyle = color;
+      waveCtx.fill();
+    }
+
+    function drawWaves() {
+      waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+
+      const baseY = waveCanvas.height * 0.8;
+
+      drawWaveLayer(waveOffset3, 14, 0.5, 'rgba(0,60,140,0.35)', baseY + 25);
+      drawWaveLayer(waveOffset2, 20, 0.7, 'rgba(0,90,180,0.4)', baseY + 10);
+      drawWaveLayer(waveOffset1, 26, 1.0, 'rgba(0,130,220,0.45)', baseY - 5);
+
+      // Phản chiếu ánh sáng
+      const gradient = waveCtx.createLinearGradient(0, baseY - 60, 0, baseY + 60);
+      gradient.addColorStop(0, 'rgba(255,255,255,0.1)');
+      gradient.addColorStop(1, 'rgba(255,255,255,0)');
+      waveCtx.fillStyle = gradient;
+      waveCtx.fillRect(0, baseY - 60, waveCanvas.width, 120);
+
+      waveOffset1 += 1.1;
+      waveOffset2 += 0.8;
+      waveOffset3 += 0.5;
+
+      requestAnimationFrame(drawWaves);
+    }
+    drawWaves();
+
+    /* ===== PHÁO HOA MẠNH ===== */
+    const fireCanvas = document.getElementById('fireworks');
+    const fireCtx = fireCanvas.getContext('2d');
+    let fireworks = [];
+
+    function resizeFireCanvas() {
+      fireCanvas.width = window.innerWidth;
+      fireCanvas.height = window.innerHeight;
+    }
+    resizeFireCanvas();
+    window.addEventListener('resize', resizeFireCanvas);
+
+    function launchFireworksStrong() {
+      for (let i = 0; i < 14; i++) {
+        fireworks.push({
+          x: Math.random() * fireCanvas.width,
+          y: Math.random() * fireCanvas.height * 0.45 + fireCanvas.height * 0.15,
+          particles: Array.from({ length: 90 }, () => ({
+            angle: Math.random() * Math.PI * 2,
+            speed: Math.random() * 5.5 + 3,
+            radius: 0,
+            alpha: 1
+          }))
+        });
+      }
+    }
+
+    function drawFireworks() {
+      fireCtx.clearRect(0, 0, fireCanvas.width, fireCanvas.height);
+      for (let i = fireworks.length - 1; i >= 0; i--) {
+        const f = fireworks[i];
+        for (const p of f.particles) {
+          const x = f.x + Math.cos(p.angle) * p.radius;
+          const y = f.y + Math.sin(p.angle) * p.radius;
+          fireCtx.beginPath();
+          fireCtx.arc(x, y, 2.3, 0, Math.PI * 2);
+          fireCtx.fillStyle = `rgba(255,200,100,${p.alpha})`;
+          fireCtx.fill();
+
+          p.radius += p.speed;
+          p.alpha -= 0.018;
+        }
+        if (f.particles.every(p => p.alpha <= 0)) fireworks.splice(i, 1);
+      }
+      requestAnimationFrame(drawFireworks);
+    }
+    drawFireworks();
+  </script>
+
+</body>
+</html>
